@@ -18,6 +18,17 @@ def main() -> int:
         print(f"missing entry picture: {source}", file=sys.stderr)
         return 1
 
+    # Revision: guard the gate locally — refuse to ship anything that is
+    # not a JPEG or that exceeds the 1 MiB cap, instead of copying blind.
+    with open(source, "rb") as handle:
+        magic = handle.read(3)
+    if magic != b"\xff\xd8\xff":
+        print(f"entry picture is not a JPEG: {source}", file=sys.stderr)
+        return 1
+    if os.path.getsize(source) > 1024 * 1024:
+        print(f"entry picture over 1 MiB cap: {source}", file=sys.stderr)
+        return 1
+
     output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(output_dir, exist_ok=True)
     destination = os.path.join(output_dir, "entry.png")
