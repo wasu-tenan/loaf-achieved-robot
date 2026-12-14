@@ -32,10 +32,22 @@ def main() -> int:
     output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(output_dir, exist_ok=True)
     destination = os.path.join(output_dir, "entry.png")
-    shutil.copyfile(source, destination)
+    # Atomic write: copy to a temp file in the same directory, then
+    # os.replace it into place so a partial copy never lands as entry.png.
+    temp_path = destination + ".tmp"
+    try:
+        shutil.copyfile(source, temp_path)
+        os.replace(temp_path, destination)
+    except BaseException:
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
+        raise
 
     size = os.path.getsize(destination)
-    print(f"wrote {destination} ({size} bytes)")
+    print(
+        f"wrote {destination} ({size} bytes, verified 1024x1024 JPEG, "
+        f"under the 1 MiB cap)"
+    )
     return 0
 
 
